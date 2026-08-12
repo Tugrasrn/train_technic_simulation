@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCDD Polatlı - Ankara YHT Simülatörü V8.3 (Sinyal Korumalı & Level 0 Entegreli)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            overflow: hidden;
+            background-color: #050b14;
+            font-family: 'Consolas', 'Segoe UI', monospace;
+            color: #ffffff;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* Sol Üst: Makinist DMI Panel */
+        #dmi-hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            width: 360px;
+            background: rgba(10, 15, 26, 0.94);
+            padding: 14px;
+            border-radius: 6px;
+            border: 1px solid #00f0ff;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.2);
+            z-index: 10;
+        }
+
+        #dmi-hud h3 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            color: #00f0ff;
+            font-size: 13px;
+            text-transform: uppercase;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 4px;
+        }
+
+        .hud-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 11px;
+        }
+
+        .hud-val {
+            font-weight: bold;
+            color: #ffeb3b;
+        }
+
+        /* Level Seçim Grubu (L0, L1, L2) */
+        .level-btn-group {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 8px;
+            border-bottom: 1px dashed #334155;
+            padding-bottom: 8px;
+        }
+
+        .btn-level {
+            flex: 1;
+            padding: 6px 2px;
+            font-size: 9px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            border: 1px solid #0284c7;
+            background-color: #0f172a;
+            color: #38bdf8;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .btn-level.active {
+            background-color: #0284c7;
+            color: #ffffff;
+            box-shadow: 0 0 8px #0284c7;
+        }
+
+        .btn-level.l0-active {
+            background-color: #d97706;
+            border-color: #f59e0b;
+            color: #ffffff;
+            box-shadow: 0 0 8px #f59e0b;
+        }
+
+        /* HABERLEŞME & SİNYALİZASYON TEŞHİS KUTUSU */
+        #comm-diagnostic-box {
+            background-color: #091322;
+            border: 1px solid #3b82f6;
+            border-radius: 4px;
+            padding: 8px;
+            margin-top: 8px;
+            margin-bottom: 8px;
+            font-size: 10px;
+        }
+
+        .diag-title {
+            color: #60a5fa;
+            font-weight: bold;
+            margin-bottom: 4px;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 2px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .diag-status-flash {
+            padding: 4px;
+            border-radius: 3px;
+            text-align: center;
+            font-weight: bold;
+            margin-top: 4px;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .diag-status-flash.balise-read {
+            background-color: #eab308;
+            color: #000000;
+            animation: flashPulse 0.4s ease-in-out;
+        }
+
+        .diag-status-flash.balise-idle {
+            background-color: #1e293b;
+            color: #94a3b8;
+        }
+
+        .diag-status-flash.gsm-active {
+            background-color: #065f46;
+            color: #34d399;
+            border: 1px solid #10b981;
+        }
+
+        @keyframes flashPulse {
+            0% { transform: scale(0.98); opacity: 0.7; }
+            50% { transform: scale(1.02); opacity: 1.0; }
+            100% { transform: scale(1.0); opacity: 1.0; }
+        }
+
+        /* Manuel & Otonom Buton Grupları */
+        .manual-btn-group {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+            border-top: 1px dashed #334155;
+            padding-top: 8px;
+        }
+
+        .btn-speed {
+            flex: 1;
+            padding: 8px 4px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            border: 1px solid #00f0ff;
+            background-color: #0f172a;
+            color: #00f0ff;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .btn-speed:hover {
+            background-color: #00f0ff;
+            color: #000000;
+        }
+
+        .btn-speed.disabled-btn {
+            opacity: 0.35;
+            cursor: not-allowed;
+            border-color: #475569;
+            color: #64748b;
+            background-color: #090d16;
+        }
+
+        .btn-auto-trigger {
+            width: 100%;
+            margin-top: 6px;
+            padding: 8px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 4px;
+            border: 1px solid #10b981;
+            background-color: #064e3b;
+            color: #34d399;
+            transition: all 0.2s;
+            text-align: center;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.3);
+        }
+
+        .btn-auto-trigger:hover {
+            background-color: #10b981;
+            color: #000000;
+        }
+
+        #passenger-bar-container {
+            display: none;
+            margin-top: 8px;
+            background-color: #1e293b;
+            border-radius: 4px;
+            height: 14px;
+            overflow: hidden;
+            border: 1px solid #00f0ff;
+        }
+
+        #passenger-bar {
+            width: 0%;
+            height: 100%;
+            background-color: #00ff66;
+            transition: width 0.2s;
+        }
+
+        /* Sağ Üst: Ray Devreleri Panel */
+        #track-circuit-panel {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 290px;
+            background: rgba(10, 15, 26, 0.94);
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #39ff14;
+            box-shadow: 0 0 15px rgba(57, 255, 20, 0.2);
+            z-index: 10;
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+
+        #track-circuit-panel h3 {
+            margin-top: 0;
+            margin-bottom: 8px;
+            color: #39ff14;
+            font-size: 13px;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 4px;
+        }
+
+        .block-card {
+            background-color: #111c2e;
+            padding: 4px 8px;
+            margin-bottom: 4px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 4px solid #64748b;
+            font-size: 10px;
+        }
+
+        .block-card.occupied {
+            border-left-color: #ff3333;
+            background-color: #3b0d0d;
+        }
+
+        .block-card.clear {
+            border-left-color: #00ff66;
+        }
+
+        .voltage-badge {
+            font-weight: bold;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-size: 9px;
+        }
+
+        .v-high {
+            background-color: #065f46;
+            color: #6ee7b7;
+        }
+
+        .v-low {
+            background-color: #991b1b;
+            color: #fca5a5;
+        }
+
+        /* ALT EKRAN: CTC SCADA */
+        #ctc-computer {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 96%;
+            max-width: 1200px;
+            background: rgba(5, 10, 20, 0.96);
+            border: 2px solid #00d2ff;
+            border-radius: 8px;
+            padding: 10px 12px;
+            box-shadow: 0 0 25px rgba(0, 210, 255, 0.3);
+            z-index: 20;
+        }
+        
+        .ctc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            border-bottom: 1px solid #00d2ff;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+            font-size: 11px;
+            color: #00d2ff;
+        }
+
+        .ctc-body {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        #mimik-container {
+            flex: 2;
+            min-width: 280px;
+            background-color: #020617;
+            border: 1px solid #1e293b;
+            border-radius: 4px;
+            padding: 5px;
+        }
+
+        canvas#mimikCanvas {
+            width: 100%;
+            height: 75px;
+            display: block;
+        }
+
+        #chart-container {
+            flex: 1;
+            min-width: 200px;
+            background-color: #020617;
+            border: 1px solid #1e293b;
+            border-radius: 4px;
+            padding: 5px;
+        }
+
+        canvas#speedChartCanvas {
+            width: 100%;
+            height: 75px;
+            display: block;
+        }
+
+        #ctc-alert {
+            font-weight: bold;
+            padding: 4px 10px;
+            border-radius: 4px;
+            background-color: #1e293b;
+            color: #00ff66;
+            transition: all 0.3s;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        #ctc-alert.caution {
+            background-color: #b45309;
+            color: #ffffff;
+        }
+
+        #ctc-alert.info {
+            background-color: #0284c7;
+            color: #ffffff;
+        }
+
+        #ctc-alert.fault {
+            background-color: #991b1b;
+            color: #ffffff;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        #ctc-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 170px;
+        }
+
+        button.action-btn {
+            background-color: #0f172a;
+            color: #00f0ff;
+            border: 1px solid #00f0ff;
+            padding: 6px 10px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 10px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        button.action-btn:hover {
+            background-color: #00f0ff;
+            color: #000000;
+        }
+        
+        .autonom-badge {
+            padding: 4px;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 9px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        .autonom-badge.active {
+            background-color: #064e3b;
+            color: #34d399;
+            border: 1px solid #10b981;
+        }
+
+        .autonom-badge.manual {
+            background-color: #78350f;
+            color: #fde047;
+            border: 1px solid #eab308;
+        }
+    </style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+<!-- Sol Panel: Makinist Ekranı -->
+<div id="dmi-hud">
+    <h3>TCDD YHT SÜRÜŞ PANELİ</h3>
+
+    <!-- Level 0, Level 1 ve Level 2 Buton Seçimi -->
+    <div class="level-btn-group">
+        <button id="btnL0" class="btn-level" onclick="setSignalLevel(0)">⚠️ L0 (MANUEL)</button>
+        <button id="btnL1" class="btn-level active" onclick="setSignalLevel(1)">📡 L1 (BALİZ)</button>
+        <button id="btnL2" class="btn-level" onclick="setSignalLevel(2)">📻 L2 (GSM-R)</button>
+    </div>
+
+    <div class="hud-row">
+        <span>SİNYAL MODU:</span>
+        <span id="levelModeVal" class="hud-val" style="color: #38bdf8;">LEVEL 1 (BALİZ - OTONOM)</span>
+    </div>
+    <div class="hud-row">
+        <span>SÜRÜŞ MODU:</span>
+        <span id="modeVal" class="hud-val" style="color: #34d399;">🤖 OTONOM KONTROL</span>
+    </div>
+
+    <!-- HABERLEŞME & SİNYALİZASYON TEŞHİS PANELİ -->
+    <div id="comm-diagnostic-box">
+        <div class="diag-title">
+            <span>📡 İLETİŞİM TEŞHİSİ</span>
+            <span id="diagTypeBadge" style="color: #eab308;">[NOKTASAL]</span>
+        </div>
+        <div class="hud-row" style="margin-bottom: 2px;">
+            <span>BAĞLANTI METODU:</span>
+            <span id="diagLinkMethod" class="hud-val" style="color: #38bdf8;">Eurobalise (Fiziki)</span>
+        </div>
+        <div class="hud-row" style="margin-bottom: 2px;">
+            <span>AKTİF KULE / BALİZ:</span>
+            <span id="diagActiveNode" class="hud-val">Baliz #101 (Polatlı)</span>
+        </div>
+        <div class="hud-row" style="margin-bottom: 2px;">
+            <span>VERİ AKIŞI / PING:</span>
+            <span id="diagDataStream" class="hud-val" style="color: #94a3b8;">Kesikli (Geçişte)</span>
+        </div>
+        <div id="diagStatusFlash" class="diag-status-flash balise-idle">
+            SON BALİZ VERİSİ KORUNUYOR
+        </div>
+    </div>
+
+    <div class="hud-row">
+        <span>ANLIK HIZ:</span>
+        <span id="speedVal" class="hud-val" style="font-size: 16px; color: #00f0ff;">0 km/h</span>
+    </div>
+    <div class="hud-row">
+        <span>HEDEFLENEN HIZ:</span>
+        <span id="targetSpeedVal" class="hud-val" style="color: #ffeb3b;">250 km/h</span>
+    </div>
+    <div class="hud-row">
+        <span>KONUM (Z):</span>
+        <span id="posVal" class="hud-val">0 m</span>
+    </div>
+    <div class="hud-row">
+        <span>HAT:</span>
+        <span id="lineVal" class="hud-val">Hat 1 (Ana Hat)</span>
+    </div>
+    <div class="hud-row">
+        <span>DURUM:</span>
+        <span id="dmiStatusVal" class="hud-val" style="color: #00ff66;">İVMELENİYOR</span>
+    </div>
+    <div class="hud-row">
+        <span>YOLCU ALIMI:</span>
+        <span id="passengerStatus" class="hud-val" style="color: #94a3b8;">BEKLENİYOR</span>
+    </div>
+    
+    <div id="passenger-bar-container">
+        <div id="passenger-bar"></div>
+    </div>
+
+    <!-- Manuel Müdahale Butonları (Sadece L0'da Aktifleşir) -->
+    <div class="manual-btn-group">
+        <button id="btnSpeedPlus" class="btn-speed disabled-btn" onclick="adjustSpeed(20)">➕ HIZ +20</button>
+        <button id="btnSpeedMinus" class="btn-speed disabled-btn" onclick="adjustSpeed(-20)">➖ HIZ -20</button>
+    </div>
+    
+    <button class="btn-auto-trigger" onclick="enableAutonomous()">🤖 OTONOM MODU ETKİNLEŞTİR</button>
+</div>
+
+<!-- Sağ Panel: Ray Devreleri -->
+<div id="track-circuit-panel">
+    <h3>RAY DEVRELERİ (13.4 KM)</h3>
+    <div id="blocksContainer"></div>
+</div>
+
+<!-- ALT PANEL: TCDD TRAFİK KONTROLCÜ BİLGİSAYARI (CTC) -->
+<div id="ctc-computer">
+    <div class="ctc-header">
+        <span>
+            🖥️ TCDD ANKARA CTC KUMANDA MERKEZİ V8.3 
+            <span id="commBadge" style="color: #38bdf8; margin-left: 8px;">[📡 LEVEL 1: BALİZ İLETİŞİMİ / OTONOM]</span>
+        </span>
+        <span id="ctc-alert">🚀 İLK KALKIŞ: 0 -> 250 KM/H HIZLANMA</span>
+        <span>
+            GÜÇ: <span id="powerVal" style="color: #ffcc00;">0 kW</span> | 
+            AKIM: <span id="currentVal" style="color: #ffcc00;">0 A</span>
+        </span>
+    </div>
+    <div class="ctc-body">
+        <div id="mimik-container">
+            <div style="font-size: 9px; color: #64748b; margin-bottom: 2px;">13.4 KM UZATILMIŞ HAT MIMIK PANOSU</div>
+            <canvas id="mimikCanvas"></canvas>
+        </div>
+        
+        <div id="chart-container">
+            <div style="font-size: 9px; color: #64748b; margin-bottom: 2px;">TELEMETRİ (HIZ / ZAMAN)</div>
+            <canvas id="speedChartCanvas"></canvas>
+        </div>
+
+        <div id="ctc-controls">
+            <div id="autonomBadge" class="autonom-badge active">⚙️ OTONOM MOD AKTİF</div>
+            <button class="action-btn" onclick="enableAutonomous()" style="background: #064e3b; color: #34d399; border-color: #10b981;">🤖 OTONOM MOD</button>
+            <button class="action-btn" onclick="toggleCamera()">🎥 KAMERA DEĞİŞTİR</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. THREE.JS SAHNE KURULUMU
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x030712);
+    scene.fog = new THREE.FogExp2(0x030712, 0.0003);
+
+    const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 5000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.3);
+    dirLight.position.set(100, 200, 50);
+    scene.add(dirLight);
+
+    const ambientLight = new THREE.AmbientLight(0x1e293b, 1.8);
+    scene.add(ambientLight);
+
+    // 2. HAT UZUNLUĞU VE BLOKLAR
+    const trackLength = 13400;
+
+    const blocks = [
+        { id: "BLOK-101", startZ: 100, endZ: -1800, name: "Polatlı Hat Çıkışı", voltage: 24.0, occupied: false },
+        { id: "BLOK-102", startZ: -1800, endZ: -3200, name: "Sincan Makas Yaklaşım", voltage: 24.0, occupied: false },
+        { id: "BLOK-103", startZ: -3200, endZ: -4800, name: "Sincan YHT Peron Bölgesi", voltage: 24.0, occupied: false },
+        { id: "BLOK-104", startZ: -4800, endZ: -8800, name: "Sincan - Ankara Koridoru", voltage: 24.0, occupied: false },
+        { id: "BLOK-105", startZ: -8800, endZ: -10000, name: "Ankara Makas Yaklaşım", voltage: 24.0, occupied: false },
+        { id: "BLOK-106", startZ: -10000, endZ: -12000, name: "Ankara Gar Peron Bölgesi", voltage: 24.0, occupied: false },
+        { id: "BLOK-107", startZ: -12000, endZ: -13400, name: "Ankara Depo Hatları", voltage: 24.0, occupied: false }
+    ];
+
+    // HABERLEŞME ELEMANLARI (BALİZLER VE GSM-R KULELERİ)
+    const balisesList = [
+        { id: "BALİZ #101", z: -500, name: "Polatlı Çıkış Balizi" },
+        { id: "BALİZ #102", z: -2100, name: "Sincan Makas Giriş Balizi" },
+        { id: "BALİZ #103", z: -3750, name: "Sincan Peron Balizi" },
+        { id: "BALİZ #104", z: -5000, name: "Ankara Koridoru Balizi" },
+        { id: "BALİZ #105", z: -8700, name: "Ankara Makas Giriş Balizi" },
+        { id: "BALİZ #106", z: -10600, name: "Ankara Gar Peron Balizi" }
+    ];
+
+    const gsmTowersList = [
+        { id: "GSM-R KULE #1", z: -1000, range: 3500 },
+        { id: "GSM-R KULE #2", z: -4500, range: 4000 },
+        { id: "GSM-R KULE #3", z: -8500, range: 4000 },
+        { id: "GSM-R KULE #4", z: -12000, range: 3500 }
+    ];
+
+    // 3. 3D SAHNE VE RAYLAR
+    const groundGeo = new THREE.PlaneGeometry(300, trackLength);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.95 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.z = -trackLength / 2 + 200;
+    scene.add(ground);
+
+    function drawRails(startX, endX, startZ, endZ, color = 0xd1d5db) {
+        const mat = new THREE.MeshStandardMaterial({
+            color: color,
+            metalness: 0.9,
+            roughness: 0.1
+        });
+
+        const offsets = [-0.75, 0.75];
+        offsets.forEach(off => {
+            const p1 = new THREE.Vector3(startX + off, 0.25, startZ);
+            const p2 = new THREE.Vector3(endX + off, 0.25, endZ);
+            const geom = new THREE.BufferGeometry().setFromPoints([p1, p2]);
+            const railLine = new THREE.Line(geom, mat);
+            scene.add(railLine);
+        });
+
+        const sleeperMat = new THREE.MeshLambertMaterial({ color: 0x374151 });
+        const step = 5;
+        const distance = Math.hypot(endX - startX, endZ - startZ);
+        const count = Math.floor(distance / step);
+        
+        for (let i = 0; i <= count; i++) {
+            const t = i / count;
+            const x = THREE.MathUtils.lerp(startX, endX, t);
+            const z = THREE.MathUtils.lerp(startZ, endZ, t);
+            const sleeper = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 0.4), sleeperMat);
+            sleeper.position.set(x, 0.06, z);
+            scene.add(sleeper);
+        }
+    }
+
+    function createStationPlatform(xPos, startZ, length, stationName) {
+        const platformGroup = new THREE.Group();
+        
+        const platGeo = new THREE.BoxGeometry(4, 0.8, length);
+        const platMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.8 });
+        const platform = new THREE.Mesh(platGeo, platMat);
+        platform.position.set(xPos, 0.4, startZ - length / 2);
+        platformGroup.add(platform);
+
+        const lineGeo = new THREE.BoxGeometry(0.2, 0.82, length);
+        const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+        const yellowLine = new THREE.Mesh(lineGeo, lineMat);
+        yellowLine.position.set(xPos - 1.7, 0.41, startZ - length / 2);
+        platformGroup.add(yellowLine);
+
+        const roofGeo = new THREE.BoxGeometry(5, 0.3, length);
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.5 });
+        const roof = new THREE.Mesh(roofGeo, roofMat);
+        roof.position.set(xPos, 4.5, startZ - length / 2);
+        platformGroup.add(roof);
+
+        scene.add(platformGroup);
+    }
+
+    function addBalisesToScene() {
+        const baliseMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.3, roughness: 0.2 });
+        balisesList.forEach(b => {
+            const baliseGeo = new THREE.BoxGeometry(0.8, 0.15, 0.6);
+            const mesh = new THREE.Mesh(baliseGeo, baliseMat);
+            mesh.position.set(0, 0.15, b.z);
+            scene.add(mesh);
+        });
+    }
+
+    function addGSMTowersToScene() {
+        gsmTowersList.forEach(t => {
+            const towerGroup = new THREE.Group();
+            
+            const mastGeo = new THREE.CylinderGeometry(0.3, 0.8, 25, 8);
+            const mastMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8 });
+            const mast = new THREE.Mesh(mastGeo, mastMat);
+            mast.position.y = 12.5;
+            towerGroup.add(mast);
+
+            const antGeo = new THREE.BoxGeometry(0.6, 2.5, 0.6);
+            const antMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
+            const ant = new THREE.Mesh(antGeo, antMat);
+            ant.position.set(0, 24, 0);
+            towerGroup.add(ant);
+
+            const lightGeo = new THREE.SphereGeometry(0.3, 8, 8);
+            const lightMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+            const light = new THREE.Mesh(lightGeo, lightMat);
+            light.position.set(0, 25.5, 0);
+            towerGroup.add(light);
+
+            towerGroup.position.set(12, 0, t.z);
+            scene.add(towerGroup);
+        });
+    }
+
+    drawRails(0, 0, 200, -trackLength);
+    drawRails(0, 6, -2200, -3000, 0xfacc15);
+    drawRails(6, 6, -3000, -4600, 0x38bdf8);
+    drawRails(6, 0, -4600, -5200, 0xfacc15);
+    createStationPlatform(9.5, -3000, 1600, "SİNCAN YHT GARI");
+
+    drawRails(0, 6, -8800, -9600, 0xfacc15);
+    drawRails(6, 6, -9600, -11800, 0x38bdf8);
+    drawRails(6, 0, -11800, -12400, 0xfacc15);
+    createStationPlatform(9.5, -9600, 2200, "ANKARA YHT GARI");
+
+    addBalisesToScene();
+    addGSMTowersToScene();
+
+    // 4. TREN MODELİ
+    const trainSet = new THREE.Group();
+
+    function createCarriage(zOffset, isHead = false) {
+        const car = new THREE.Group();
+        
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.4, roughness: 0.2 });
+        const body = new THREE.Mesh(new THREE.BoxGeometry(2.7, 2.8, 14), bodyMat);
+        body.position.y = 1.7;
+        car.add(body);
+
+        const stripeMat = new THREE.MeshBasicMaterial({ color: 0x0284c7 });
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.4, 13.8), stripeMat);
+        stripe.position.y = 1.3;
+        car.add(stripe);
+
+        if (isHead) {
+            const noseMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.5, 4), noseMat);
+            nose.rotation.x = -Math.PI / 2;
+            nose.rotation.y = Math.PI / 4;
+            nose.position.set(0, 1.5, -8.2);
+            car.add(nose);
+        }
+
+        car.position.z = zOffset;
+        return car;
+    }
+
+    trainSet.add(createCarriage(0, true));
+    trainSet.add(createCarriage(15, false));
+    trainSet.add(createCarriage(30, false));
+    scene.add(trainSet);
+    trainSet.position.set(0, 0, 100);
+
+    // 5. SIMÜLASYON DURUM DEĞİŞKENLERİ
+    let speed = 0; 
+    let targetSpeed = 250;
+    let isAutonomous = true; 
+    let currentSignalLevel = 1; // 0: Level 0 (Manuel), 1: Level 1 (Baliz Otonom), 2: Level 2 (GSM-R Otonom)
+    let cameraMode = 0;
+    
+    let activeSwitch1 = "STRAIGHT";
+    let activeSwitch2 = "STRAIGHT";
+    let currentLine = "Hat 1 (Ana Hat)";
+    const speedHistory = new Array(30).fill(0);
+
+    let passengerProgress = 0;
+    let sincanPassengersDone = false;
+    let ankaraPassengersDone = false;
+
+    let baliseReadCooldown = 0;
+    let rbcPacketCounter = 0;
+
+    const SINCAN_CENTER_Z = -3800;
+    const ANKARA_CENTER_Z = -10700;
+
+    function toggleCamera() { 
+        cameraMode = (cameraMode + 1) % 3; 
+    }
+
+    // LEVEL 0, LEVEL 1 VE LEVEL 2 MOD GEÇİŞİ
+    function setSignalLevel(lvl) {
+        currentSignalLevel = lvl;
+        const btnL0 = document.getElementById('btnL0');
+        const btnL1 = document.getElementById('btnL1');
+        const btnL2 = document.getElementById('btnL2');
+        const levelModeVal = document.getElementById('levelModeVal');
+        const commBadge = document.getElementById('commBadge');
+        
+        const diagTypeBadge = document.getElementById('diagTypeBadge');
+        const diagLinkMethod = document.getElementById('diagLinkMethod');
+        const diagDataStream = document.getElementById('diagDataStream');
+        const diagActiveNode = document.getElementById('diagActiveNode');
+        const diagStatusFlash = document.getElementById('diagStatusFlash');
+
+        btnL0.className = "btn-level";
+        btnL1.className = "btn-level";
+        btnL2.className = "btn-level";
+
+        if (lvl === 0) {
+            btnL0.className = "btn-level l0-active";
+            levelModeVal.innerText = "LEVEL 0 (MANUEL)";
+            levelModeVal.style.color = "#f59e0b";
+            commBadge.innerText = "[⚠️ LEVEL 0: SİNYALİZASYONSUZ / MANUEL KONTROL]";
+            commBadge.style.color = "#f59e0b";
+
+            diagTypeBadge.innerText = "[MANUEL]";
+            diagTypeBadge.style.color = "#ef4444";
+            diagLinkMethod.innerText = "Görerek Sürüş (Sinyal Yok)";
+            diagActiveNode.innerText = "Makinist Görüş Mesafesi";
+            diagDataStream.innerText = "Devre Dışı";
+            diagStatusFlash.className = "diag-status-flash balise-idle";
+            diagStatusFlash.style.backgroundColor = "#78350f";
+            diagStatusFlash.style.color = "#fde047";
+            diagStatusFlash.innerText = "⚠️ MANUEL SÜRÜŞ - MAKİNİST SORUMLULUĞUNDA";
+
+            isAutonomous = false; // Level 0 varsayılan olarak manueldir
+            targetSpeed = speed; // Manuel mod başlangıcı
+        } else if (lvl === 1) {
+            btnL1.className = "btn-level active";
+            levelModeVal.innerText = "LEVEL 1 (BALİZ - OTONOM)";
+            levelModeVal.style.color = "#38bdf8";
+            commBadge.innerText = "[📡 LEVEL 1: BALİZ İLETİŞİMİ / OTONOM]";
+            commBadge.style.color = "#38bdf8";
+
+            diagTypeBadge.innerText = "[NOKTASAL]";
+            diagTypeBadge.style.color = "#eab308";
+            diagLinkMethod.innerText = "Eurobalise (Fiziki)";
+            diagDataStream.innerText = "Kesikli (Geçişte)";
+            diagStatusFlash.className = "diag-status-flash balise-idle";
+            diagStatusFlash.style.backgroundColor = "";
+            diagStatusFlash.style.color = "";
+            diagStatusFlash.innerText = "SON BALİZ VERİSİ KORUNUYOR";
+
+            isAutonomous = true; // LEVEL 1 KESİNLİKLE OTONOM
+        } else if (lvl === 2) {
+            btnL2.className = "btn-level active";
+            levelModeVal.innerText = "LEVEL 2 (GSM-R - OTONOM)";
+            levelModeVal.style.color = "#a855f7";
+            commBadge.innerText = "[📻 LEVEL 2: GSM-R RADYO / OTONOM]";
+            commBadge.style.color = "#a855f7";
+
+            diagTypeBadge.innerText = "[SÜREKLİ TELSİZ]";
+            diagTypeBadge.style.color = "#34d399";
+            diagLinkMethod.innerText = "GSM-R / RBC Radyo";
+            diagDataStream.innerText = "Canlı Veri Akışı";
+            diagStatusFlash.className = "diag-status-flash gsm-active";
+            diagStatusFlash.style.backgroundColor = "";
+            diagStatusFlash.style.color = "";
+            diagStatusFlash.innerText = "📻 KESİNTİSİZ RBC VERİ AKIŞI AKTİF";
+
+            isAutonomous = true; // LEVEL 2 KESİNLİKLE OTONOM
+        }
+        updateModeUI();
+    }
+
+    // HIZ MÜDAHALE BUTONLARI (SADECE LEVEL 0'DA İZİNLİ)
+    function adjustSpeed(delta) {
+        if (currentSignalLevel !== 0) {
+            const alertElem = document.getElementById('ctc-alert');
+            alertElem.className = "fault";
+            alertElem.innerText = `⛔ SİNYAL KORUMASI: LEVEL ${currentSignalLevel}'DE MANUEL HIZ MÜDAHALESİ YASAKTIR! (SADECE LEVEL 0'DA İZİNLİ)`;
+            return;
+        }
+        isAutonomous = false; 
+        targetSpeed = Math.max(0, Math.min(300, targetSpeed + delta));
+        updateModeUI();
+    }
+
+    function enableAutonomous() {
+        if (currentSignalLevel === 0) {
+            const alertElem = document.getElementById('ctc-alert');
+            alertElem.className = "caution";
+            alertElem.innerText = "⚠️ LEVEL 0 SİNYALİZASYONSUZ MANUEL MODDUR! OTONOM SÜRÜŞ İÇİN LEVEL 1 VEYA 2'YE GEÇİNİZ.";
+            return;
+        }
+        isAutonomous = true;
+        updateModeUI();
+    }
+
+    function updateModeUI() {
+        const modeVal = document.getElementById('modeVal');
+        const autonomBadge = document.getElementById('autonomBadge');
+        const dmiStatusVal = document.getElementById('dmiStatusVal');
+        const btnSpeedPlus = document.getElementById('btnSpeedPlus');
+        const btnSpeedMinus = document.getElementById('btnSpeedMinus');
+
+        if (currentSignalLevel === 0 && !isAutonomous) {
+            modeVal.innerText = "👨‍✈️ MANUEL SÜRÜŞ (LEVEL 0)";
+            modeVal.style.color = "#ffeb3b";
+            autonomBadge.className = "autonom-badge manual";
+            autonomBadge.innerText = "⚠️ LEVEL 0: MANUEL KONTROL";
+            dmiStatusVal.innerText = "MANUEL SÜRÜŞ";
+            dmiStatusVal.style.color = "#ffeb3b";
+            document.getElementById('targetSpeedVal').innerText = Math.round(targetSpeed) + " km/h";
+
+            btnSpeedPlus.className = "btn-speed";
+            btnSpeedMinus.className = "btn-speed";
+        } else {
+            modeVal.innerText = `🤖 OTONOM KONTROL (LEVEL ${currentSignalLevel})`;
+            modeVal.style.color = "#34d399";
+            autonomBadge.className = "autonom-badge active";
+            autonomBadge.innerText = `⚙️ LEVEL ${currentSignalLevel} OTONOM SİSTEM AKTİF`;
+            
+            btnSpeedPlus.className = "btn-speed disabled-btn";
+            btnSpeedMinus.className = "btn-speed disabled-btn";
+        }
+    }
+
+    // HABERLEŞME SİSTEMİ DİNAMİK TEŞHİS GÜNCELLEMESİ
+    function processCommunicationDiagnostics() {
+        const tz = trainSet.position.z;
+        const diagActiveNode = document.getElementById('diagActiveNode');
+        const diagDataStream = document.getElementById('diagDataStream');
+        const diagStatusFlash = document.getElementById('diagStatusFlash');
+
+        if (currentSignalLevel === 0) {
+            diagActiveNode.innerText = "Makinist Görüşü";
+            diagDataStream.innerText = "Yok (Sinyalsiz Hat)";
+            return;
+        }
+
+        if (currentSignalLevel === 1) {
+            let nearBalise = null;
+            balisesList.forEach(b => {
+                if (Math.abs(tz - b.z) < 20) {
+                    nearBalise = b;
+                }
+            });
+
+            if (nearBalise) {
+                diagActiveNode.innerText = nearBalise.id;
+                diagDataStream.innerText = "PAKET ALINIYOR...";
+                diagStatusFlash.className = "diag-status-flash balise-read";
+                diagStatusFlash.innerText = `📡 ${nearBalise.id} OKUNDU! SİNYAL GÜNCELLENDİ`;
+                baliseReadCooldown = 30;
+            } else {
+                if (baliseReadCooldown > 0) {
+                    baliseReadCooldown--;
+                } else {
+                    diagDataStream.innerText = "Kesikli (Beklemede)";
+                    diagStatusFlash.className = "diag-status-flash balise-idle";
+                    diagStatusFlash.innerText = "SON BALİZ VERİSİ KORUNUYOR";
+                }
+            }
+        } else if (currentSignalLevel === 2) {
+            rbcPacketCounter++;
+            let activeTower = gsmTowersList[0];
+            let minDist = Math.abs(tz - activeTower.z);
+
+            gsmTowersList.forEach(t => {
+                let dist = Math.abs(tz - t.z);
+                if (dist < minDist) {
+                    minDist = dist;
+                    activeTower = t;
+                }
+            });
+
+            const ping = 10 + Math.floor(Math.random() * 5);
+            diagActiveNode.innerText = `${activeTower.id} (RBC)`;
+            diagDataStream.innerText = `Ping: ${ping}ms | Pkt: #${rbcPacketCounter}`;
+            diagStatusFlash.className = "diag-status-flash gsm-active";
+            diagStatusFlash.innerText = "📻 KESİNTİSİZ RBC TELSİZ AKIŞI (CANLI)";
+        }
+    }
+
+    // OTONOM SÜRÜŞ VE SİNYALİZASYON KONTROLLERİ
+    function processAutonomousNavigation() {
+        const tz = trainSet.position.z;
+        const alertElem = document.getElementById('ctc-alert');
+        const dmiStatusVal = document.getElementById('dmiStatusVal');
+        const passStatus = document.getElementById('passengerStatus');
+        const barContainer = document.getElementById('passenger-bar-container');
+        const bar = document.getElementById('passenger-bar');
+
+        const inSincanStation = (tz <= -3000 && tz > -4600);
+        const inAnkaraStation = (tz <= -9600 && tz > -11800);
+        const inStationArea = inSincanStation || inAnkaraStation;
+
+        // LEVEL 1 VE 2 ZORUNLU OTONOM KONTROL
+        if (isAutonomous && currentSignalLevel !== 0) {
+            if (tz > -2200) {
+                targetSpeed = 250;
+                activeSwitch1 = "STRAIGHT";
+                sincanPassengersDone = false;
+                alertElem.className = "";
+                alertElem.innerText = `🚀 OTONOM SÜRÜŞ AKTİF (LEVEL ${currentSignalLevel}): 250 KM/H AÇIK HAT`;
+                dmiStatusVal.innerText = "250 KM/H SEYİR";
+                dmiStatusVal.style.color = "#00ff66";
+            }
+            else if (tz <= -2200 && tz > -3000) {
+                targetSpeed = 50;
+                activeSwitch1 = "DIVERGING";
+                alertElem.className = "caution";
+                alertElem.innerText = "🔀 SİNCAN MAKAS YAKLAŞIMI: OTOMATİK HIZ 50 KM/H'YE DÜŞÜRÜLÜYOR";
+                dmiStatusVal.innerText = "MAKAS BÖLGESİ (50 KM/H)";
+                dmiStatusVal.style.color = "#ffeb3b";
+            }
+            else if (inSincanStation) {
+                if (!sincanPassengersDone) {
+                    const distToCenter = Math.abs(tz - SINCAN_CENTER_Z);
+                    if (distToCenter > 40) {
+                        targetSpeed = Math.max(0, Math.min(50, (distToCenter / 600) * 50));
+                        alertElem.className = "caution";
+                        alertElem.innerText = "🚉 SİNCAN YHT GARI PERONUNA YAKLAŞILIYOR";
+                        dmiStatusVal.innerText = "PERON YAKLAŞIMI";
+                        dmiStatusVal.style.color = "#ffeb3b";
+                    } else {
+                        targetSpeed = 0;
+                        if (speed < 2) {
+                            speed = 0;
+                            barContainer.style.display = "block";
+                            if (passengerProgress < 100) {
+                                passengerProgress += 1.0;
+                                passStatus.innerText = `YOLCU ALINIYOR (%${Math.round(passengerProgress)})`;
+                                passStatus.style.color = "#ffeb3b";
+                                bar.style.width = `${passengerProgress}%`;
+                                alertElem.className = "info";
+                                alertElem.innerText = "🚉 SİNCAN GARI: YOLCU ALINIYOR... (HIZ: 0 KM/H)";
+                                dmiStatusVal.innerText = "YOLCU ALIMI (0 KM/H)";
+                                dmiStatusVal.style.color = "#00d2ff";
+                            } else {
+                                sincanPassengersDone = true;
+                                passengerProgress = 0;
+                                barContainer.style.display = "none";
+                                passStatus.innerText = "TAMAMLANDI ✅";
+                                passStatus.style.color = "#00ff66";
+                            }
+                        }
+                    }
+                } else {
+                    targetSpeed = 250;
+                    alertElem.className = "";
+                    alertElem.innerText = "✅ YOLCULARI ALDIK: SİNCAN'DAN 250 KM/H İLE HAREKET";
+                    dmiStatusVal.innerText = "250 KM/H'YE İVMELENİYOR";
+                    dmiStatusVal.style.color = "#00ff66";
+                }
+            }
+            else if (tz <= -4600 && tz > -8800) {
+                targetSpeed = 250;
+                activeSwitch1 = "STRAIGHT";
+                ankaraPassengersDone = false;
+                alertElem.className = "";
+                alertElem.innerText = `🚀 OTONOM SÜRÜŞ AKTİF (LEVEL ${currentSignalLevel}): 250 KM/H ANKARA KORİDORU`;
+                dmiStatusVal.innerText = "250 KM/H SEYİR";
+                dmiStatusVal.style.color = "#00ff66";
+            }
+            else if (tz <= -8800 && tz > -9600) {
+                targetSpeed = 50;
+                activeSwitch2 = "DIVERGING";
+                alertElem.className = "caution";
+                alertElem.innerText = "🔀 ANKARA MAKAS YAKLAŞIMI: OTOMATİK HIZ 50 KM/H'YE DÜŞÜRÜLÜYOR";
+                dmiStatusVal.innerText = "MAKAS BÖLGESİ (50 KM/H)";
+                dmiStatusVal.style.color = "#ffeb3b";
+            }
+            else if (inAnkaraStation) {
+                if (!ankaraPassengersDone) {
+                    const distToCenter = Math.abs(tz - ANKARA_CENTER_Z);
+                    if (distToCenter > 40) {
+                        targetSpeed = Math.max(0, Math.min(50, (distToCenter / 600) * 50));
+                        alertElem.className = "caution";
+                        alertElem.innerText = "🚉 ANKARA YHT GARI PERONUNA YAKLAŞILIYOR";
+                        dmiStatusVal.innerText = "PERON YAKLAŞIMI";
+                        dmiStatusVal.style.color = "#ffeb3b";
+                    } else {
+                        targetSpeed = 0;
+                        if (speed < 2) {
+                            speed = 0;
+                            barContainer.style.display = "block";
+                            if (passengerProgress < 100) {
+                                passengerProgress += 1.0;
+                                passStatus.innerText = `YOLCU ALINIYOR (%${Math.round(passengerProgress)})`;
+                                passStatus.style.color = "#ffeb3b";
+                                bar.style.width = `${passengerProgress}%`;
+                                alertElem.className = "info";
+                                alertElem.innerText = "🚉 ANKARA YHT GARI: YOLCU ALINIYOR... (HIZ: 0 KM/H)";
+                                dmiStatusVal.innerText = "YOLCU ALIMI (0 KM/H)";
+                                dmiStatusVal.style.color = "#00d2ff";
+                            } else {
+                                ankaraPassengersDone = true;
+                                passengerProgress = 0;
+                                barContainer.style.display = "none";
+                                passStatus.innerText = "TAMAMLANDI ✅";
+                                passStatus.style.color = "#00ff66";
+                            }
+                        }
+                    }
+                } else {
+                    targetSpeed = 250;
+                    alertElem.className = "";
+                    alertElem.innerText = "✅ YOLCULARI ALDIK: ANKARA'DAN 250 KM/H İLE HAREKET";
+                    dmiStatusVal.innerText = "250 KM/H'YE İVMELENİYOR";
+                    dmiStatusVal.style.color = "#00ff66";
+                }
+            }
+            else if (tz <= -11800) {
+                targetSpeed = 250;
+                activeSwitch2 = "STRAIGHT";
+            }
+
+            if (speed < targetSpeed) {
+                speed = Math.min(targetSpeed, speed + 0.6);
+            } else if (speed > targetSpeed) {
+                speed = Math.max(targetSpeed, speed - 1.0);
+            }
+
+            document.getElementById('targetSpeedVal').innerText = Math.round(targetSpeed) + " km/h";
+        } 
+        
+        // LEVEL 0 MANUEL KONTROL SÜRÜŞÜ
+        else {
+            if (speed < targetSpeed) {
+                speed = Math.min(targetSpeed, speed + 0.8);
+            } else if (speed > targetSpeed) {
+                speed = Math.max(targetSpeed, speed - 1.2);
+            }
+
+            if (!inStationArea) {
+                alertElem.className = "caution";
+                alertElem.innerText = `👨‍✈️ LEVEL 0 MANUEL SÜRÜŞ: HEDEF HIZ ${Math.round(targetSpeed)} KM/H (MAKİNİST KONTROLÜ)`;
+            }
+        }
+
+        document.getElementById('speedVal').innerText = Math.round(speed) + " km/h";
+    }
+
+    // 6. 2D PANOLAR VE TELEMETRİ
+    function drawMimikPanel() {
+        const canvas = document.getElementById('mimikCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+        const w = canvas.width;
+        const h = canvas.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 3;
+
+        ctx.beginPath();
+        ctx.moveTo(15, h * 0.35);
+        ctx.lineTo(w - 15, h * 0.35);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(w * 0.18, h * 0.35);
+        ctx.lineTo(w * 0.23, h * 0.7);
+        ctx.lineTo(w * 0.35, h * 0.7);
+        ctx.lineTo(w * 0.40, h * 0.35);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(w * 0.65, h * 0.35);
+        ctx.lineTo(w * 0.70, h * 0.7);
+        ctx.lineTo(w * 0.85, h * 0.7);
+        ctx.lineTo(w * 0.90, h * 0.35);
+        ctx.stroke();
+
+        const trainZ = trainSet.position.z;
+        const normZ = (100 - trainZ) / trackLength;
+        const trainX = 15 + normZ * (w - 30);
+        let trainY = (currentLine === "Hat 2 (Yan Hat)") ? h * 0.7 : h * 0.35;
+
+        if (Math.round(speed) === 0) {
+            ctx.fillStyle = "#ff0000";
+        } else if (isAutonomous) {
+            ctx.fillStyle = "#00ff66";
+        } else {
+            ctx.fillStyle = "#ffeb3b";
+        }
+
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(trainX, trainY, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "8px Consolas";
+        ctx.fillText("POLATLI (0M)", 15, 12);
+        ctx.fillText("🚉 SİNCAN YHT GARI", w * 0.22, h * 0.92);
+        ctx.fillText("🚉 ANKARA YHT GARI", w * 0.70, h * 0.92);
+    }
+
+    function drawSpeedChart() {
+        const canvas = document.getElementById('speedChartCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+        const w = canvas.width;
+        const h = canvas.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+
+        if (isAutonomous) {
+            ctx.strokeStyle = "#00ff66";
+        } else {
+            ctx.strokeStyle = "#ffeb3b";
+        }
+
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const step = w / (speedHistory.length - 1);
+        
+        speedHistory.forEach((v, idx) => {
+            const x = idx * step;
+            const y = h - (v / 250) * (h - 10) - 5;
+            if (idx === 0) {
+                ctx.moveTo(x, y);
+            } else {
+                ctx.lineTo(x, y);
+            }
+        });
+        ctx.stroke();
+    }
+
+    function updateTelemetryData() {
+        const trainZ = trainSet.position.z;
+        const powerKW = Math.round((speed / 250) * 4800);
+        const currentA = Math.round((powerKW * 1000) / 25000);
+        
+        document.getElementById('powerVal').innerText = powerKW + " kW";
+        document.getElementById('currentVal').innerText = currentA + " A";
+
+        const container = document.getElementById('blocksContainer');
+        container.innerHTML = '';
+
+        blocks.forEach(b => {
+            let isHere = (trainZ <= b.startZ && trainZ >= b.endZ);
+            b.occupied = isHere;
+            
+            if (isHere) {
+                b.voltage = 0.2 + Math.random() * 0.1;
+            } else {
+                b.voltage = 23.9 + Math.random() * 0.2;
+            }
+
+            const card = document.createElement('div');
+            card.className = `block-card ${b.occupied ? 'occupied' : 'clear'}`;
+            card.innerHTML = `
+                <div>
+                    <strong>${b.id}</strong><br>
+                    <small style="color: #94a3b8">${b.name}</small>
+                </div>
+                <div>
+                    <span class="voltage-badge ${b.occupied ? 'v-low' : 'v-high'}">
+                        ${b.voltage.toFixed(1)} V
+                    </span>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    // 7. RENDER DÖNGÜSÜ
+    let frameCounter = 0;
+
+    function animate() {
+        requestAnimationFrame(animate);
+
+        processAutonomousNavigation();
+        processCommunicationDiagnostics();
+
+        const speedMS = (speed * 1000) / 3600;
+        trainSet.position.z -= speedMS * 0.016;
+        const tz = trainSet.position.z;
+
+        if (tz <= -2200 && tz >= -3000) {
+            if (activeSwitch1 === "DIVERGING") {
+                const progress = (-2200 - tz) / 800;
+                trainSet.position.x = THREE.MathUtils.lerp(0, 6, progress);
+                trainSet.rotation.y = -0.03;
+                currentLine = "Hat 2 (Yan Hat)";
+            } else {
+                trainSet.position.x = 0;
+                trainSet.rotation.y = 0;
+                currentLine = "Hat 1 (Ana Hat)";
+            }
+        }
+        else if (tz < -3000 && tz > -4600) {
+            trainSet.rotation.y = 0;
+            if (currentLine === "Hat 2 (Yan Hat)") {
+                trainSet.position.x = 6;
+            } else {
+                trainSet.position.x = 0;
+            }
+        }
+        else if (tz <= -4600 && tz >= -5200) {
+            if (currentLine === "Hat 2 (Yan Hat)") {
+                const progress = (-4600 - tz) / 600;
+                trainSet.position.x = THREE.MathUtils.lerp(6, 0, progress);
+                trainSet.rotation.y = 0.03;
+            }
+        }
+        else if (tz <= -8800 && tz >= -9600) {
+            if (activeSwitch2 === "DIVERGING") {
+                const progress = (-8800 - tz) / 800;
+                trainSet.position.x = THREE.MathUtils.lerp(0, 6, progress);
+                trainSet.rotation.y = -0.03;
+                currentLine = "Hat 2 (Yan Hat)";
+            } else {
+                trainSet.position.x = 0;
+                trainSet.rotation.y = 0;
+                currentLine = "Hat 1 (Ana Hat)";
+            }
+        }
+        else if (tz < -9600 && tz > -11800) {
+            trainSet.rotation.y = 0;
+            if (currentLine === "Hat 2 (Yan Hat)") {
+                trainSet.position.x = 6;
+            } else {
+                trainSet.position.x = 0;
+            }
+        }
+        else if (tz <= -11800 && tz >= -12400) {
+            if (currentLine === "Hat 2 (Yan Hat)") {
+                const progress = (-11800 - tz) / 600;
+                trainSet.position.x = THREE.MathUtils.lerp(6, 0, progress);
+                trainSet.rotation.y = 0.03;
+            }
+        }
+        else {
+            trainSet.rotation.y = 0;
+            if (tz < -12400 || (tz > -2200 && tz < -5200 && tz > -8800)) {
+                trainSet.position.x = 0;
+                currentLine = "Hat 1 (Ana Hat)";
+            }
+        }
+
+        if (trainSet.position.z < -trackLength) {
+            trainSet.position.z = 100;
+        }
+
+        document.getElementById('posVal').innerText = Math.round(trainSet.position.z) + " m";
+        document.getElementById('lineVal').innerText = currentLine;
+
+        frameCounter++;
+        if (frameCounter % 15 === 0) {
+            speedHistory.shift();
+            speedHistory.push(speed);
+        }
+
+        drawMimikPanel();
+        drawSpeedChart();
+        updateTelemetryData();
+
+        if (cameraMode === 0) {
+            camera.position.set(trainSet.position.x + 12, trainSet.position.y + 7, trainSet.position.z + 28);
+            camera.lookAt(trainSet.position.x, trainSet.position.y + 2, trainSet.position.z - 10);
+        } else if (cameraMode === 1) {
+            camera.position.set(trainSet.position.x, trainSet.position.y + 2.2, trainSet.position.z - 8.5);
+            camera.lookAt(trainSet.position.x, trainSet.position.y + 2.2, trainSet.position.z - 100);
+        } else {
+            camera.position.set(25, 35, -3800);
+            camera.lookAt(6, 0, -3800);
+        }
+
+        renderer.render(scene, camera);
+    }
+
+    animate();
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+</script>
+</body>
+</html>
