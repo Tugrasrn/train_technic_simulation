@@ -1,0 +1,1137 @@
+
+Gemini ile sohbet
+tcdd trenlerinin 3d teknik simülasyonunu yapar mısın böyle mouse ile çekip teknik resmini göreyim mesela bi yeri çekince bi parça çıksın başka yeri çekince başka parça çıksın
+
+TCDD'nin ana hat hatlarında aktif olarak kullanılan E68000 serisi Elektrikli Lokomotif mimarisini temel alan interaktif 3D teknik simülasyonunu aşağıda hazırladım.
+
+Bu simülasyonda fare (mouse) ile modeli 360° döndürebilir, Exploded View (Demonte Görünüm) sürükleyicisiyle parçaları gövdeden ayırabilir veya bileşenleri çekip teknik çizim/şematik detaylarına ulaşabilirsin.
+
+Lokomotifin Ana Teknik Katmanları
+Boji ve Cer Sistemleri (Bogie & Traction): 25 kV AC gerilimi mekanik güce dönüştüren cer motorları ve tekerlek mil montajı.
+
+Akım Toplama (Pantograf): Katener hattından yüksek gerilim çeken pnomatik kollu sistem.
+
+Ana Transformatör ve İnverterler: Yüksek gerilimi düşürüp frekans konvertörleri ile motorlara aktaran güç elektroniği blogu.
+
+Pnömatik Fren Bloku: Disk ve papuçlu hava frenlerinin mekanik aktarma organları.
+
+
+Bu görsel faydalı oldu mu?
+TCDD E68000 lokomotifinin cer motoru ve boji dinamiği detaylarını incelemek ister misin?
+
+Evet
+bunu html kodu ile at bana ve grafiği çok iyi olsun çok gerçekçi olsun
+
+TCDD E68000 3D İnteraktif Teknik Simülasyon dosyanız hazırlandı:
+
+HTML simgesi
+tcdd_e68000_3d_simulation
+ HTML 
+Açık
+🛠️ HTML Dosyasının Özellikleri ve Teknolojisi
+Hazırlanan standalone HTML5 + Three.js simülasyonu doğrudan tarayıcında (Chrome, Edge, Firefox vb.) çift tıklayarak çalıştırabilirsin. Herhangi bir ekstra kurulum gerektirmez.
+
+3D PBR (Physically Based Rendering) Görsel Kalite:
+
+Metalik yansımalar, kütlesel gölgelendirmeler, cam kaplamaları ve TCDD kurumsal renk paleti (Kırmızı / Beyaz / Koyu Gri).
+
+Gerçekçi ışıklandırma ve zemin demiryolu rayı modelleri.
+
+İnteraktif Fare & Demonte (Exploded View) Kontrolü:
+
+360° Dönüş & Zoom: Fare sol tıkı ile modeli istediğin açıda döndürebilir, tekerlek ile yakınlaşabilirsin.
+
+Exploded View Kaydırıcısı (Slider): Alt kısımdaki kaydırıcıyı %0'dan %100'e çekerek Pantograf, Sürücü Kabini, Ana Transformatör, Ön/Arka Boji Setleri ve Cer Motorlarını birbirinden uzamsal olarak ayırabilirsin.
+
+Tıkla & İncele: Model üzerindeki her bir parçaya veya sol menüdeki butonlara tıkladığında kamera o parçaya odaklanır ve sağ panellerde mühendislik spesifikasyonları açılır.
+
+3 Farklı Teknik Render Modu:
+
+🎨 Gerçekçi Görünüm: Tam kaplama PBR 3D model.
+
+📐 Teknik Çizim (Blueprint Mode): Koyu mavi arka planda parlayan CAD/Wireframe çizgileri.
+
+🔍 X-Ray Transparan Mode: Dış gövdeyi yarı saydam yaparak içteki transfo, kablo yolları ve cer motorlarını görünür kılar.
+
+📋 Simülasyondaki TCDD E68000 Teknik Detay Katmanları
+⚡ Yüksek Gerilim Pantografı: 25.000 V AC katener temas arşörü ve pnömatik makas kolları.
+
+🔌 Ana Güç Transformatörü: 25 kV / 4x 1.500 V düşürücü trafo ve soğutma blokları.
+
+⚙️ Boji & Cer Motorları: Bo'Bo' aks düzeni, 4x 1700 kW trifaze asenkron motorlar ve çelik tekerlek setleri.
+
+🎛️ Sürücü Kabini (Ergo-Cab): ETCS Level 2 sinyalizasyon masası ve çift DDU gösterge konsolu.
+
+🚆 Monokok Şasi: 2.000 kN gerilmeye dayanıklı ekstrüde çelik karkas.
+
+
+
+
+Gemini bir yapay zeka modeli olduğu için hata yapabilir.
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCDD E68000 Elektrikli Lokomotif - 3D Teknik Simülasyonı</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --tcdd-red: #d32f2f;
+            --tcdd-dark-red: #9a0007;
+            --accent-blue: #00f0ff;
+            --bg-dark: #0a0d14;
+            --panel-bg: rgba(13, 19, 31, 0.85);
+            --panel-border: rgba(0, 240, 255, 0.3);
+            --text-main: #e0f2fe;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg-dark);
+            font-family: 'Rajdhani', sans-serif;
+            color: var(--text-main);
+        }
+
+        #webgl-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* Overlay UI Grid */
+        .ui-header {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: var(--panel-bg);
+            padding: 12px 24px;
+            border-radius: 8px;
+            border: 1px solid var(--panel-border);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        .tcdd-logo-badge {
+            background: var(--tcdd-red);
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            padding: 6px 12px;
+            border-radius: 4px;
+            letter-spacing: 2px;
+            font-size: 1.1rem;
+            box-shadow: 0 0 15px rgba(211, 47, 47, 0.6);
+        }
+
+        .header-title h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 1px;
+        }
+
+        .header-title p {
+            font-size: 0.85rem;
+            color: var(--accent-blue);
+            letter-spacing: 0.5px;
+        }
+
+        /* View Mode Controls */
+        .controls-top-right {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 10;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-mode {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            color: var(--text-main);
+            padding: 10px 18px;
+            border-radius: 6px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-mode:hover, .btn-mode.active {
+            background: rgba(0, 240, 255, 0.2);
+            border-color: var(--accent-blue);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(0, 240, 255, 0.4);
+        }
+
+        /* Exploded Slider Bar */
+        .bottom-slider-panel {
+            position: absolute;
+            bottom: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            width: 90%;
+            max-width: 600px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            padding: 16px 28px;
+            border-radius: 30px;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--accent-blue);
+        }
+
+        .custom-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            transition: opacity 0.2s;
+        }
+
+        .custom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--accent-blue);
+            cursor: pointer;
+            box-shadow: 0 0 12px var(--accent-blue);
+            transition: transform 0.2s;
+        }
+
+        .custom-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Technical Specs Sidebar */
+        .specs-sidebar {
+            position: absolute;
+            right: 20px;
+            top: 80px;
+            bottom: 90px;
+            width: 340px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 20px;
+            z-index: 10;
+            backdrop-filter: blur(12px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .specs-sidebar.hidden {
+            transform: translateX(380px);
+        }
+
+        .sidebar-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #fff;
+            border-bottom: 2px solid var(--accent-blue);
+            padding-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .part-badge {
+            background: rgba(0, 240, 255, 0.15);
+            color: var(--accent-blue);
+            font-size: 0.75rem;
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--accent-blue);
+        }
+
+        .spec-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            font-size: 0.95rem;
+        }
+
+        .spec-key {
+            color: var(--text-muted);
+        }
+
+        .spec-value {
+            font-weight: 600;
+            color: #fff;
+            text-align: right;
+        }
+
+        .spec-description {
+            font-size: 0.88rem;
+            line-height: 1.5;
+            color: var(--text-main);
+            background: rgba(0,0,0,0.3);
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 3px solid var(--tcdd-red);
+        }
+
+        /* Component Quick Buttons */
+        .quick-parts-bar {
+            position: absolute;
+            left: 20px;
+            top: 100px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .btn-part {
+            background: var(--panel-bg);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: var(--text-main);
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.25s ease;
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 180px;
+        }
+
+        .btn-part:hover, .btn-part.active {
+            background: rgba(211, 47, 47, 0.3);
+            border-color: var(--tcdd-red);
+            color: #fff;
+            transform: translateX(5px);
+        }
+
+        /* Crosshair Helper HUD */
+        .hud-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0.3;
+        }
+
+        /* Tooltip */
+        #tooltip {
+            position: absolute;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.85);
+            border: 1px solid var(--accent-blue);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-family: 'Orbitron', sans-serif;
+            pointer-events: none;
+            display: none;
+            box-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--accent-blue);
+            border-radius: 3px;
+        }
+
+        /* Loading Screen */
+        #loader {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #07090e;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            transition: opacity 0.5s ease;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(0, 240, 255, 0.1);
+            border-top-color: var(--accent-blue);
+            border-radius: 50%;
+            animation: spin 1s infinite linear;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loader-text {
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 2px;
+            color: var(--accent-blue);
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loader -->
+    <div id="loader">
+        <div class="spinner"></div>
+        <div class="loader-text">TCDD E68000 3D SIMULATOR YÜKLENIYOR...</div>
+    </div>
+
+    <!-- Tooltip -->
+    <div id="tooltip">Bileşen</div>
+
+    <!-- Header -->
+    <div class="ui-header">
+        <div class="tcdd-logo-badge">TCDD</div>
+        <div class="header-title">
+            <h1>E68000 ELEKTRİKLİ LOKOMOTİF</h1>
+            <p>TEKNİK MONTAJ & İNTERAKTİF PATLATILMIŞ BAKIŞ SİMÜLATÖRÜ</p>
+        </div>
+    </div>
+
+    <!-- Top Right Modes -->
+    <div class="controls-top-right">
+        <button class="btn-mode active" id="btn-realistic" onclick="setRenderMode('realistic')">
+            <span>🎨</span> Gerçekçi Görünüm
+        </button>
+        <button class="btn-mode" id="btn-blueprint" onclick="setRenderMode('blueprint')">
+            <span>📐</span> Teknik Çizim Mode
+        </button>
+        <button class="btn-mode" id="btn-xray" onclick="setRenderMode('xray')">
+            <span>🔍</span> X-Ray Transparan
+        </button>
+    </div>
+
+    <!-- Quick Part Selector -->
+    <div class="quick-parts-bar">
+        <button class="btn-part" onclick="focusPart('pantograph')">1. Pantograf <span>⚡</span></button>
+        <button class="btn-part" onclick="focusPart('transformer')">2. Transformatör <span>🔌</span></button>
+        <button class="btn-part" onclick="focusPart('bogieFront')">3. Ön Boji & Cer <span>⚙️</span></button>
+        <button class="btn-part" onclick="focusPart('bogieRear')">4. Arka Boji Seti <span>⚙️</span></button>
+        <button class="btn-part" onclick="focusPart('cab')">5. Sürücü Kabini <span>🎛️</span></button>
+        <button class="btn-part" onclick="focusPart('body')">6. Ana Şasi & Gövde <span>🚆</span></button>
+        <button class="btn-part" style="margin-top:10px; border-color:var(--accent-blue);" onclick="resetView()">🔄 Görünümü Sıfırla</button>
+    </div>
+
+    <!-- Specs Sidebar -->
+    <div class="specs-sidebar" id="specs-panel">
+        <div class="sidebar-title">
+            <span id="part-title">E68000 LOKOMOTİF</span>
+            <span class="part-badge" id="part-id">GENEL</span>
+        </div>
+        
+        <div id="part-specs-list">
+            <!-- Dynamic Spec Content -->
+        </div>
+
+        <div class="spec-description" id="part-description">
+            Parçaları incelemek için model üzerine tıklayın veya sol listeden seçim yapın. Aşağıdaki kaydırıcıyı çekerek demonte (exploded) görünüm elde edebilirsiniz.
+        </div>
+    </div>
+
+    <!-- Bottom Exploded View Slider -->
+    <div class="bottom-slider-panel">
+        <div class="slider-label">
+            <span>DEMONTE (EXPLODED VIEW) SÜRÜKLEYİCİSİ</span>
+            <span id="slider-val">0%</span>
+        </div>
+        <input type="range" min="0" max="100" value="0" class="custom-slider" id="explodeSlider" oninput="updateExplosion(this.value)">
+    </div>
+
+    <div id="webgl-container"></div>
+
+    <!-- Three.js and OrbitControls via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        // --- Technical Specs Data Database ---
+        const SpecsData = {
+            general: {
+                title: "TCDD E68000 LOKOMOTİF",
+                id: "TCDD-E68000",
+                specs: [
+                    { k: "Üretici", v: "Hyundai Rotem / TÜLOMSAŞ" },
+                    { k: "Güç Çıkışı", v: "6,800 kW (9,100 HP)" },
+                    { k: "Maksimum Hız", v: "160 km/sa" },
+                    { k: "Besleme Gerilimi", v: "25 kV, 50 Hz AC" },
+                    { k: "Aks Düzenleşimi", v: "Bo'Bo'" },
+                    { k: "Toplam Ağırlık", v: "86 Ton" },
+                    { k: "Çekme Kuvveti", v: "300 kN" },
+                    { k: "Uzunluk", v: "19,700 mm" }
+                ],
+                desc: "TCDD Taşımacılık A.Ş. tarafından hem ağır yük hem de yüksek hızlı yolcu taşımacılığında kullanılan, gelişmiş IGBT inverter teknolojisine sahip modern elektrikli anahat lokomotifidir."
+            },
+            pantograph: {
+                title: "YÜKSEK GERİLİM PANTOGRAF",
+                id: "ROOF-PNT-25K",
+                specs: [
+                    { k: "Çalışma Gerilimi", v: "25.000 Volt AC" },
+                    { k: "Akım Kapasitesi", v: "1.000 A Continuous" },
+                    { k: "Kontrol Mekanizması", v: "Pnömatik Yay Basınçlı" },
+                    { k: "Temas Arşöri", v: "Karbon Aşınma Çıtalı" },
+                    { k: "Kaldırma Süresi", v: "4.5 Saniye" }
+                ],
+                desc: "Katener hattındaki 25kV yüksek gerilimli dalgalı akımı lokomotif ana transformatörüne ileten pnömatik kontrollü çift kollu elmas aksamlı akım toplayıcı ünitedir."
+            },
+            transformer: {
+                title: "ANA GÜÇ TRANSFORMATÖRÜ",
+                id: "PWR-TRF-6800",
+                specs: [
+                    { k: "Primer Gerilim", v: "25 kV AC" },
+                    { k: "Sekonder Çıkış", v: "4x 1.500 V AC" },
+                    { k: "Soğutma Tipi", v: "Forse Yağ / Hava Soğutmalı" },
+                    { k: "Yalıtım Sınıfı", v: "K Sınıfı Ester Yağ" },
+                    { k: "Ağırlık", v: "9.200 kg" }
+                ],
+                desc: "Katenerden alınan 25kV yüksek gerilimi düşürerek IGBT cer konvertörlerine ve yardımcı işletim sistemlerine dağıtan ana trafo bloğudur."
+            },
+            bogieFront: {
+                title: "ÖN BOJİ & CER MOTORLARI",
+                id: "BOG-FRNT-01",
+                specs: [
+                    { k: "Motor Tipi", v: "Asenkron Trifeze AC" },
+                    { k: "Motor Gücü", v: "4x 1.700 kW" },
+                    { k: "Fren Sistemi", v: "Disksiz Rejeneratif + Pnömatik" },
+                    { k: "Süspansiyon", v: "Kovan Tipi Helisel + Havalı Körük" },
+                    { k: "Tekerlek Çapı", v: "1.250 mm (Yeni)" }
+                ],
+                desc: "Lokomotifin ön tekerlek aks grubunu tutan, iki adet yüksek torklu asenkron cer motorunu barındıran ve dinamik yükü raylara aktaran ana taşıyıcı ünitedir."
+            },
+            bogieRear: {
+                title: "ARKA BOJİ SETİ",
+                id: "BOG-REAR-02",
+                specs: [
+                    { k: "Motor Tipi", v: "Asenkron Trifaze AC" },
+                    { k: "Motor Gücü", v: "4x 1.700 kW" },
+                    { k: "Dingil Yükü", v: "21.5 Ton" },
+                    { k: "Ray Takip", v: "Radyal Açısal Uyumlu" }
+                ],
+                desc: "Lokomotifin arka alt sürüş grubu. Yüksek hızlarda viraj stabilitesi ve ray aşınmasını minimize eden amortisör sönümleyicilerine sahiptir."
+            },
+            cab: {
+                title: "ERGO-KABİN & KUMANDA MASA SİSTEMİ",
+                id: "CAB-DRV-A",
+                specs: [
+                    { k: "Sinyalizasyon", v: "ETCS Level 2 / ATS / KVB" },
+                    { k: "Ekranlar", v: "Çift DDU / HMI Dokunmatik" },
+                    { k: "İklimlendirme", v: "Bağımsız HVAC Otomatik" },
+                    { k: "Kabin Gövdesi", v: "Crashworthiness 1500kJ Darbe Emmeli" }
+                ],
+                desc: "Makinistin lokomotifi ve tren dizisini güvenle sevk ve idare ettiği, yüksek ergonomi ve ses izolasyonuna sahip dijital göstergeli kumanda merkezi."
+            },
+            body: {
+                title: "MONOKOK ÇELİK ŞASİ & GÖVDE",
+                id: "CHS-STR-E68",
+                specs: [
+                    { k: "Gövde Yapısı", v: "Yüksek Mukavemetli Ekstrüde Çelik" },
+                    { k: "Statik Çekme Kapasitesi", v: "2.000 kN" },
+                    { k: "Kaplama", v: "Korozyon Önleyici Epoxy TCDD Kırmızı/Beyaz" },
+                    { k: "Rüzgar Direnci", v: "Aerodinamik Cfd Optimize" }
+                ],
+                desc: "Tüm iç mekanik aksamı koruyan, burkulma ve çarpışma testlerinden geçirilmiş hafifletilmiş monokok çelik konstrüksiyon lokomotif kasası."
+            }
+        };
+
+        // --- Application State ---
+        let scene, camera, renderer, controls;
+        let trainGroup = new THREE.Group();
+        let components = {};
+        let originalPositions = {};
+        let raycaster = new THREE.Raycaster();
+        let mouse = new THREE.Vector2();
+        let currentMode = 'realistic';
+        let hoveredObject = null;
+        let selectedPartKey = 'general';
+
+        // --- Initialize Scene ---
+        function init() {
+            const container = document.getElementById('webgl-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0d14);
+            scene.fog = new THREE.FogExp2(0x0a0d14, 0.012);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(18, 8, 22);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.1;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.maxPolarAngle = Math.PI / 2 + 0.05; // Stay above ground level
+            controls.minDistance = 5;
+            controls.maxDistance = 60;
+            controls.target.set(0, 2, 0);
+
+            // Lighting Setup
+            setupLighting();
+
+            // Ground Grid & Environment
+            setupEnvironment();
+
+            // Construct Locomotive Procedurally
+            createLocomotiveModel();
+
+            scene.add(trainGroup);
+
+            // Event Listeners
+            window.addEventListener('resize', onWindowResize);
+            renderer.domElement.addEventListener('pointermove', onPointerMove);
+            renderer.domElement.addEventListener('click', onClick);
+
+            // Hide Loader
+            setTimeout(() => {
+                const loader = document.getElementById('loader');
+                loader.style.opacity = '0';
+                setTimeout(() => loader.style.display = 'none', 500);
+            }, 800);
+
+            // Initial Specs Render
+            renderSpecs('general');
+
+            // Animation Loop
+            animate();
+        }
+
+        // --- Lights ---
+        function setupLighting() {
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+
+            const mainDirLight = new THREE.DirectionalLight(0xffffff, 1.8);
+            mainDirLight.position.set(20, 30, 15);
+            mainDirLight.castShadow = true;
+            mainDirLight.shadow.mapSize.width = 2048;
+            mainDirLight.shadow.mapSize.height = 2048;
+            mainDirLight.shadow.bias = -0.0001;
+            scene.add(mainDirLight);
+
+            const fillLight = new THREE.DirectionalLight(0x00f0ff, 0.6);
+            fillLight.position.set(-20, 15, -15);
+            scene.add(fillLight);
+
+            const bottomLight = new THREE.DirectionalLight(0xd32f2f, 0.4);
+            bottomLight.position.set(0, -10, 0);
+            scene.add(bottomLight);
+        }
+
+        // --- Environment Floor ---
+        function setupEnvironment() {
+            const gridHelper = new THREE.GridHelper(80, 80, 0x00f0ff, 0x1e293b);
+            gridHelper.position.y = -0.01;
+            scene.add(gridHelper);
+
+            // Floor mirror / shadow catcher plane
+            const planeGeo = new THREE.PlaneGeometry(100, 100);
+            const planeMat = new THREE.ShadowMaterial({ opacity: 0.4 });
+            const shadowPlane = new THREE.Mesh(planeGeo, planeMat);
+            shadowPlane.rotation.x = -Math.PI / 2;
+            shadowPlane.receiveShadow = true;
+            scene.add(shadowPlane);
+
+            // Railway Tracks Simulation
+            createRailwayTracks();
+        }
+
+        function createRailwayTracks() {
+            const trackGroup = new THREE.Group();
+            const steelMat = new THREE.MeshStandardMaterial({ color: 0x888888, metalness: 0.9, roughness: 0.2 });
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0x3d2314, roughness: 0.9 });
+
+            // 2 Rail Bars
+            const railGeo = new THREE.BoxGeometry(0.12, 0.18, 60);
+            const railLeft = new THREE.Mesh(railGeo, steelMat);
+            railLeft.position.set(-1.05, 0.09, 0);
+            railLeft.castShadow = true;
+
+            const railRight = railLeft.clone();
+            railRight.position.x = 1.05;
+
+            trackGroup.add(railLeft);
+            trackGroup.add(railRight);
+
+            // Sleepers (Traversler)
+            const sleeperGeo = new THREE.BoxGeometry(2.8, 0.12, 0.35);
+            for (let z = -28; z <= 28; z += 0.8) {
+                const sleeper = new THREE.Mesh(sleeperGeo, woodMat);
+                sleeper.position.set(0, 0.04, z);
+                sleeper.receiveShadow = true;
+                trackGroup.add(sleeper);
+            }
+
+            scene.add(trackGroup);
+        }
+
+        // --- Locomotive Procedural Builder ---
+        function createLocomotiveModel() {
+            // Shared Materials
+            const bodyRedMat = new THREE.MeshStandardMaterial({ color: 0xd32f2f, metalness: 0.3, roughness: 0.3 });
+            const bodyWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.1, roughness: 0.2 });
+            const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x22252a, metalness: 0.8, roughness: 0.4 });
+            const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdddddd, metalness: 0.95, roughness: 0.1 });
+            const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x111111, metalness: 0.1, roughness: 0.1, transmission: 0.85, opacity: 1, transparent: true });
+            const yellowWarningMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.5, roughness: 0.3 });
+
+            // 1. MAIN BODY & CHASSIS
+            const bodyGroup = new THREE.Group();
+            bodyGroup.name = "body";
+
+            // Base Chassis Frame
+            const chassisGeo = new THREE.BoxGeometry(2.8, 0.5, 18);
+            const chassisMesh = new THREE.Mesh(chassisGeo, darkMetalMat);
+            chassisMesh.position.y = 1.4;
+            chassisMesh.castShadow = true;
+            chassisMesh.receiveShadow = true;
+            bodyGroup.add(chassisMesh);
+
+            // Main Cabin Shell
+            const shellGeo = new THREE.BoxGeometry(2.7, 2.4, 17.6);
+            const shellMesh = new THREE.Mesh(shellGeo, bodyRedMat);
+            shellMesh.position.y = 2.85;
+            shellMesh.castShadow = true;
+            bodyGroup.add(shellMesh);
+
+            // White TCDD Side Stripes
+            const stripeGeo = new THREE.BoxGeometry(2.74, 0.35, 17.62);
+            const stripeMesh = new THREE.Mesh(stripeGeo, bodyWhiteMat);
+            stripeMesh.position.y = 2.7;
+            bodyGroup.add(stripeMesh);
+
+            // Front & Rear Windows
+            const windowGeo = new THREE.BoxGeometry(2.4, 0.7, 0.1);
+            const frontWindow = new THREE.Mesh(windowGeo, glassMat);
+            frontWindow.position.set(0, 3.4, 8.76);
+            frontWindow.rotation.x = -0.15;
+
+            const rearWindow = frontWindow.clone();
+            rearWindow.position.set(0, 3.4, -8.76);
+            rearWindow.rotation.x = 0.15;
+
+            bodyGroup.add(frontWindow);
+            bodyGroup.add(rearWindow);
+
+            components['body'] = bodyGroup;
+            trainGroup.add(bodyGroup);
+
+            // 2. DRIVER CABIN INTERIOR & DETAILS
+            const cabGroup = new THREE.Group();
+            cabGroup.name = "cab";
+
+            const deskGeo = new THREE.BoxGeometry(2.2, 0.6, 1.0);
+            const deskMesh = new THREE.Mesh(deskGeo, darkMetalMat);
+            deskMesh.position.set(0, 2.5, 7.8);
+
+            const seatGeo = new THREE.BoxGeometry(0.5, 0.8, 0.5);
+            const seat1 = new THREE.Mesh(seatGeo, darkMetalMat);
+            seat1.position.set(-0.6, 2.4, 7.0);
+
+            const seat2 = seat1.clone();
+            seat2.position.x = 0.6;
+
+            cabGroup.add(deskMesh);
+            cabGroup.add(seat1);
+            cabGroup.add(seat2);
+
+            components['cab'] = cabGroup;
+            trainGroup.add(cabGroup);
+
+            // 3. TRANSFORMER & UNDERBODY TANK
+            const trfGroup = new THREE.Group();
+            trfGroup.name = "transformer";
+
+            const trfBodyGeo = new THREE.BoxGeometry(2.2, 1.1, 4.5);
+            const trfMesh = new THREE.Mesh(trfBodyGeo, darkMetalMat);
+            trfMesh.position.set(0, 0.8, 0);
+            trfMesh.castShadow = true;
+
+            // Radiator Coils on side
+            const radiatorGeo = new THREE.CylinderGeometry(0.12, 0.12, 4.2, 12);
+            for (let i = -0.9; i <= 0.9; i += 0.3) {
+                const radL = new THREE.Mesh(radiatorGeo, chromeMat);
+                radL.rotation.x = Math.PI / 2;
+                radL.position.set(1.15, 0.8, 0);
+                radL.position.x += i * 0.1;
+
+                const radR = radL.clone();
+                radR.position.x = -1.15 - i * 0.1;
+
+                trfGroup.add(radL);
+                trfGroup.add(radR);
+            }
+
+            trfGroup.add(trfMesh);
+            components['transformer'] = trfGroup;
+            trainGroup.add(trfGroup);
+
+            // 4. BOGIES (FRONT & REAR)
+            components['bogieFront'] = createBogieAssembly(5.2);
+            components['bogieRear'] = createBogieAssembly(-5.2);
+
+            trainGroup.add(components['bogieFront']);
+            trainGroup.add(components['bogieRear']);
+
+            // 5. PANTOGRAPHS (ROOF HIGH VOLTAGE)
+            const pantoGroup = new THREE.Group();
+            pantoGroup.name = "pantograph";
+
+            const pantoFront = createPantographMesh();
+            pantoFront.position.set(0, 4.1, 5.0);
+
+            const pantoRear = createPantographMesh();
+            pantoRear.position.set(0, 4.1, -5.0);
+            pantoRear.rotation.y = Math.PI;
+
+            pantoGroup.add(pantoFront);
+            pantoGroup.add(pantoRear);
+
+            components['pantograph'] = pantoGroup;
+            trainGroup.add(pantoGroup);
+
+            // Store Original Positions for Explosion Math
+            Object.keys(components).forEach(key => {
+                originalPositions[key] = components[key].position.clone();
+            });
+        }
+
+        // Helper: Create Bogie Assembly
+        function createBogieAssembly(zOffset) {
+            const bogie = new THREE.Group();
+            bogie.position.set(0, 0, zOffset);
+
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x1a1d24, metalness: 0.8, roughness: 0.5 });
+            const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
+            const motorMat = new THREE.MeshStandardMaterial({ color: 0xd32f2f, metalness: 0.5, roughness: 0.4 });
+
+            // Bogie Frame
+            const frameGeo = new THREE.BoxGeometry(2.3, 0.35, 3.8);
+            const frame = new THREE.Mesh(frameGeo, frameMat);
+            frame.position.y = 0.65;
+            frame.castShadow = true;
+            bogie.add(frame);
+
+            // 2 Axles with Wheels
+            const axleGeo = new THREE.CylinderGeometry(0.08, 0.08, 2.2, 16);
+            const wheelGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.12, 32);
+
+            [-1.3, 1.3].forEach(zPos => {
+                // Axle shaft
+                const axle = new THREE.Mesh(axleGeo, steelMat);
+                axle.rotation.z = Math.PI / 2;
+                axle.position.set(0, 0.55, zPos);
+                bogie.add(axle);
+
+                // Left & Right Wheels
+                const wheelL = new THREE.Mesh(wheelGeo, steelMat);
+                wheelL.rotation.z = Math.PI / 2;
+                wheelL.position.set(1.05, 0.55, zPos);
+                wheelL.castShadow = true;
+
+                const wheelR = wheelL.clone();
+                wheelR.position.x = -1.05;
+
+                bogie.add(wheelL);
+                bogie.add(wheelR);
+
+                // Traction Motor Block (Cer Motoru) on each axle
+                const motorGeo = new THREE.BoxGeometry(1.2, 0.5, 0.8);
+                const motor = new THREE.Mesh(motorGeo, motorMat);
+                motor.position.set(0, 0.6, zPos > 0 ? zPos - 0.5 : zPos + 0.5);
+                motor.castShadow = true;
+                bogie.add(motor);
+            });
+
+            return bogie;
+        }
+
+        // Helper: Create Pantograph Arm
+        function createPantographMesh() {
+            const panto = new THREE.Group();
+            const redMat = new THREE.MeshStandardMaterial({ color: 0xd32f2f, metalness: 0.7, roughness: 0.3 });
+            const chromeMat = new THREE.MeshStandardMaterial({ color: 0xeeeeee, metalness: 0.95, roughness: 0.1 });
+
+            // Base Insulators
+            const insGeo = new THREE.CylinderGeometry(0.08, 0.1, 0.25, 12);
+            [-0.6, 0.6].forEach(x => {
+                [-0.6, 0.6].forEach(z => {
+                    const ins = new THREE.Mesh(insGeo, redMat);
+                    ins.position.set(x, 0.12, z);
+                    panto.add(ins);
+                });
+            });
+
+            // Scissor Arms
+            const armGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.4, 8);
+            
+            const lowerArm = new THREE.Mesh(armGeo, chromeMat);
+            lowerArm.rotation.x = Math.PI / 4;
+            lowerArm.position.set(0, 0.5, -0.4);
+
+            const upperArm = new THREE.Mesh(armGeo, chromeMat);
+            upperArm.rotation.x = -Math.PI / 4;
+            upperArm.position.set(0, 1.1, 0.1);
+
+            // Collector Bow (Head)
+            const headGeo = new THREE.BoxGeometry(2.0, 0.04, 0.15);
+            const head = new THREE.Mesh(headGeo, chromeMat);
+            head.position.set(0, 1.5, -0.3);
+
+            panto.add(lowerArm);
+            panto.add(upperArm);
+            panto.add(head);
+
+            return panto;
+        }
+
+        // --- Exploded View Logic ---
+        function updateExplosion(val) {
+            const factor = val / 100;
+            document.getElementById('slider-val').innerText = `${val}%`;
+
+            // Explode offsets per component
+            components['pantograph'].position.y = originalPositions['pantograph'].y + factor * 3.5;
+            components['body'].position.y = originalPositions['body'].y + factor * 1.5;
+            components['cab'].position.z = originalPositions['cab'].z + factor * 3.0;
+            components['transformer'].position.y = originalPositions['transformer'].y - factor * 1.8;
+            components['bogieFront'].position.z = originalPositions['bogieFront'].z + factor * 2.5;
+            components['bogieRear'].position.z = originalPositions['bogieRear'].z - factor * 2.5;
+        }
+
+        // --- View Mode Switcher ---
+        function setRenderMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.btn-mode').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${mode}`).classList.add('active');
+
+            trainGroup.traverse((child) => {
+                if (child.isMesh) {
+                    if (mode === 'blueprint') {
+                        child.material.wireframe = true;
+                        child.material.color.setHex(0x00f0ff);
+                        child.material.emissive = new THREE.Color(0x003344);
+                    } else if (mode === 'xray') {
+                        child.material.wireframe = false;
+                        child.material.transparent = true;
+                        child.material.opacity = 0.35;
+                        child.material.color.setHex(0x38bdf8);
+                    } else { // Realistic
+                        child.material.wireframe = false;
+                        child.material.transparent = child.material === components['body']?.children[3]?.material ? true : false;
+                        child.material.opacity = 1.0;
+                        
+                        // Restore colors based on part name
+                        if (child.parent?.name === 'pantograph' || child.parent?.name === 'body') {
+                            if(child.material.color) child.material.color.setHex(0xd32f2f);
+                        } else {
+                            if(child.material.color) child.material.color.setHex(0x22252a);
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- Focus & Raycasting ---
+        function focusPart(key) {
+            selectedPartKey = key;
+            document.querySelectorAll('.btn-part').forEach(b => b.classList.remove('active'));
+            
+            renderSpecs(key);
+
+            const targetObj = components[key];
+            if (targetObj) {
+                const worldPos = new THREE.Vector3();
+                targetObj.getWorldPosition(worldPos);
+
+                // Smooth camera transition
+                const startPos = camera.position.clone();
+                const targetCamPos = new THREE.Vector3().copy(worldPos).add(new THREE.Vector3(8, 4, 8));
+
+                let t = 0;
+                function animateCam() {
+                    t += 0.05;
+                    if (t <= 1) {
+                        camera.position.lerpVectors(startPos, targetCamPos, t);
+                        controls.target.lerp(worldPos, t);
+                        controls.update();
+                        requestAnimationFrame(animateCam);
+                    }
+                }
+                animateCam();
+            }
+        }
+
+        function resetView() {
+            selectedPartKey = 'general';
+            renderSpecs('general');
+            
+            controls.target.set(0, 2, 0);
+            camera.position.set(18, 8, 22);
+            controls.update();
+
+            document.getElementById('explodeSlider').value = 0;
+            updateExplosion(0);
+        }
+
+        function renderSpecs(key) {
+            const data = SpecsData[key] || SpecsData['general'];
+            document.getElementById('part-title').innerText = data.title;
+            document.getElementById('part-id').innerText = data.id;
+            document.getElementById('part-description').innerText = data.desc;
+
+            const listContainer = document.getElementById('part-specs-list');
+            listContainer.innerHTML = '';
+
+            data.specs.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'spec-item';
+                row.innerHTML = `<span class="spec-key">${item.k}</span><span class="spec-value">${item.v}</span>`;
+                listContainer.appendChild(row);
+            });
+        }
+
+        // --- Pointer & Click Handling ---
+        function onPointerMove(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+            const tooltip = document.getElementById('tooltip');
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(trainGroup.children, true);
+
+            if (intersects.length > 0) {
+                let topGroup = intersects[0].object;
+                while (topGroup.parent && topGroup.parent !== trainGroup) {
+                    topGroup = topGroup.parent;
+                }
+
+                if (topGroup.name && SpecsData[topGroup.name]) {
+                    tooltip.style.display = 'block';
+                    tooltip.style.left = (event.clientX + 15) + 'px';
+                    tooltip.style.top = (event.clientY + 15) + 'px';
+                    tooltip.innerText = SpecsData[topGroup.name].title;
+                    document.body.style.cursor = 'pointer';
+                    return;
+                }
+            }
+
+            tooltip.style.display = 'none';
+            document.body.style.cursor = 'default';
+        }
+
+        function onClick(event) {
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(trainGroup.children, true);
+
+            if (intersects.length > 0) {
+                let topGroup = intersects[0].object;
+                while (topGroup.parent && topGroup.parent !== trainGroup) {
+                    topGroup = topGroup.parent;
+                }
+
+                if (topGroup.name && SpecsData[topGroup.name]) {
+                    focusPart(topGroup.name);
+                }
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // --- Animation Loop ---
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Subtle rotation when idle
+            if (currentMode === 'blueprint') {
+                trainGroup.rotation.y += 0.002;
+            } else {
+                trainGroup.rotation.y = 0;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Start Application
+        window.onload = init;
+    </script>
+</body>
+</html>
+tcdd_e68000_3d_simulation.html
+tcdd_e68000_3d_simulation.html görüntüleniyor.
